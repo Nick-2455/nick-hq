@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self' http://localhost:27123 http://localhost:27124 https://127.0.0.1:27124 https://localhost:27124">
+  <title>NICK HQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../node_modules/xterm/css/xterm.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="topbar-spacer"></div><!-- macOS traffic lights space -->
+    <div class="topbar-logo">NICK <span>HQ</span></div>
+    <!-- WORKSPACE TABS -->
+    <div id="ws-tabs" class="ws-tabs">
+      <!-- populated by JS -->
+    </div>
+    <div class="topbar-meta">
+      <span id="clock">--:--:--</span>
+      <span id="date-display">---</span>
+    </div>
+    <div class="topbar-right">
+      <span class="status-dot" id="dot-claude"   title="Claude Code"></span>
+      <span class="status-dot" id="dot-obsidian" title="Obsidian API"></span>
+      <button class="ctrl-btn" id="btn-new-ws" title="New workspace">+</button>
+      <button class="ctrl-btn" id="btn-ontop" title="Toggle Always on Top">⊕</button>
+      <button class="ctrl-btn" id="btn-settings" title="Settings">⚙</button>
+      <button class="ctrl-btn" id="btn-panel-manager" title="Manage Panels">⊞</button>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div id="workspace">
+
+    <!-- LEFT COLUMN -->
+    <div id="col-left" class="col">
+      <!-- Panels rendered by JS -->
+    </div>
+
+    <!-- COLUMN RESIZE HANDLE -->
+    <div id="col-resize-handle" class="col-resize"></div>
+
+    <!-- RIGHT COLUMN -->
+    <div id="col-right" class="col">
+      <!-- Panels rendered by JS -->
+    </div>
+
+  </div>
+
+  <!-- PANEL MANAGER SIDEBAR -->
+  <div id="panel-manager-overlay" class="pm-overlay hidden"></div>
+  <div id="panel-manager" class="pm-sidebar hidden">
+    <div class="pm-header">
+      <span class="pm-title">PANELS</span>
+      <button class="pm-close" id="btn-pm-close">×</button>
+    </div>
+    <div id="pm-list" class="pm-list">
+      <!-- populated by JS -->
+    </div>
+    <div class="pm-footer">
+      <span class="pm-hint">drag ↕ to reorder</span>
+    </div>
+  </div>
+
+  <!-- PROJECTS DASHBOARD OVERLAY -->
+  <div id="dashboard-overlay" class="dashboard-overlay hidden">
+    <div class="dashboard-inner">
+      <div class="dashboard-header">
+        <span class="dashboard-title">PROJECTS DASHBOARD</span>
+        <div class="dashboard-header-right">
+          <input id="dashboard-search" class="dashboard-search" type="text" placeholder="filter projects...">
+          <button id="btn-dashboard-close" class="dashboard-close">× CLOSE</button>
+        </div>
+      </div>
+      <div id="dashboard-grid" class="dashboard-grid">
+        <!-- populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL TEMPLATES (hidden, cloned by JS) -->
+  <template id="tpl-claude">
+    <div class="panel" data-panel-id="claude" data-col="left">
+      <div class="panel-header">
+        <span class="panel-tag">[CC]</span>
+        <span class="panel-title">CLAUDE CODE</span>
+        <div class="panel-header-actions">
+          <button class="btn-ph" data-action="browse" title="Change directory">cd</button>
+          <button class="btn-ph" data-action="launch-claude" title="Run claude">claude</button>
+        </div>
+        <span class="panel-indicator online">●</span>
+      </div>
+      <div class="panel-body cc-panel-body">
+        <div class="cc-terminal-wrap"><div class="cc-terminal-container"></div></div>
+      </div>
+      <div class="panel-resize-handle"></div>
+    </div>
+  </template>
+
+  <template id="tpl-projects">
+    <div class="panel" data-panel-id="projects" data-col="left">
+      <div class="panel-header">
+        <span class="panel-tag">[PROJ]</span>
+        <span class="panel-title">PROJECTS</span>
+        <div class="panel-header-actions">
+          <button class="btn-ph" data-action="proj-settings" title="Configure folder">⚙</button>
+          <button class="btn-ph accent" data-action="proj-dashboard" title="Full dashboard">⊞ DASHBOARD</button>
+        </div>
+      </div>
+      <div class="panel-body projects-body">
+        <div class="projects-list"></div>
+      </div>
+      <div class="panel-resize-handle"></div>
+    </div>
+  </template>
+
+  <template id="tpl-codeviewer">
+    <div class="panel" data-panel-id="codeviewer" data-col="right">
+      <div class="panel-header">
+        <span class="panel-tag">[CV]</span>
+        <span class="panel-title">CODE VIEWER</span>
+        <span class="panel-info cv-file-info"></span>
+      </div>
+      <div class="panel-body code-viewer-body">
+        <div class="file-tree">
+          <div class="no-project-msg">
+            <div>NO PROJECT LOADED</div>
+            <div class="hint">cd to a project in the terminal</div>
+          </div>
+        </div>
+        <div class="file-preview">
+          <pre class="file-content"></pre>
+        </div>
+      </div>
+      <div class="panel-resize-handle"></div>
+    </div>
+  </template>
+
+  <template id="tpl-obsidian">
+    <div class="panel" data-panel-id="obsidian" data-col="right">
+      <div class="panel-header">
+        <span class="panel-tag">[OB]</span>
+        <span class="panel-title">OBSIDIAN</span>
+        <span class="conn-status offline obsidian-status">○ OFFLINE</span>
+      </div>
+      <div class="panel-body obsidian-body">
+        <!-- populated by JS -->
+      </div>
+      <div class="panel-resize-handle"></div>
+    </div>
+  </template>
+
+  <!-- WORKSPACE EDITOR MODAL -->
+  <div id="ws-modal-overlay" class="ws-modal-overlay hidden"></div>
+  <div id="ws-modal" class="ws-modal hidden">
+    <div class="ws-modal-header">
+      <span class="ws-modal-title" id="ws-modal-title">NEW WORKSPACE</span>
+      <button class="pm-close" id="ws-modal-close">×</button>
+    </div>
+    <div class="ws-modal-body">
+      <div class="ws-field-row">
+        <label class="ws-label">NAME</label>
+        <input class="ws-input" id="ws-input-name" type="text" placeholder="TRABAJO, CLASE, FOCUS...">
+      </div>
+      <div class="ws-field-row">
+        <label class="ws-label">ICON</label>
+        <div class="ws-icon-picker" id="ws-icon-picker">
+          <button class="ws-icon-opt" data-icon="⌨">⌨</button>
+          <button class="ws-icon-opt" data-icon="✎">✎</button>
+          <button class="ws-icon-opt" data-icon="◎">◎</button>
+          <button class="ws-icon-opt" data-icon="⚡">⚡</button>
+          <button class="ws-icon-opt" data-icon="⬡">⬡</button>
+          <button class="ws-icon-opt" data-icon="⊕">⊕</button>
+          <button class="ws-icon-opt" data-icon="▸">▸</button>
+          <button class="ws-icon-opt" data-icon="◆">◆</button>
+        </div>
+      </div>
+      <div class="ws-field-row">
+        <label class="ws-label">COLOR</label>
+        <div class="ws-color-picker" id="ws-color-picker">
+          <button class="ws-color-opt" data-color="#4da6ff" style="background:#4da6ff"></button>
+          <button class="ws-color-opt" data-color="#50fa7b" style="background:#50fa7b"></button>
+          <button class="ws-color-opt" data-color="#ffb86c" style="background:#ffb86c"></button>
+          <button class="ws-color-opt" data-color="#ff79c6" style="background:#ff79c6"></button>
+          <button class="ws-color-opt" data-color="#bd93f9" style="background:#bd93f9"></button>
+          <button class="ws-color-opt" data-color="#ff5555" style="background:#ff5555"></button>
+          <button class="ws-color-opt" data-color="#8be9fd" style="background:#8be9fd"></button>
+          <button class="ws-color-opt" data-color="#f1fa8c" style="background:#f1fa8c"></button>
+        </div>
+      </div>
+      <div class="ws-field-row">
+        <label class="ws-label">PANELES</label>
+        <div class="ws-panel-picker" id="ws-panel-picker">
+          <label class="ws-panel-opt"><input type="checkbox" value="claude"> Terminal (CC)</label>
+          <label class="ws-panel-opt"><input type="checkbox" value="projects"> Proyectos</label>
+          <label class="ws-panel-opt"><input type="checkbox" value="codeviewer"> Code Viewer</label>
+          <label class="ws-panel-opt"><input type="checkbox" value="obsidian"> Obsidian</label>
+        </div>
+      </div>
+    </div>
+    <div class="ws-modal-footer">
+      <button class="btn-ws-delete hidden" id="ws-btn-delete">DELETE</button>
+      <button class="btn-ws-save" id="ws-btn-save">SAVE WORKSPACE</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-overlay" class="ws-modal-overlay hidden"></div>
+  <div id="settings-modal" class="ws-modal hidden">
+    <div class="ws-modal-header">
+      <span class="ws-modal-title">SETTINGS</span>
+      <button class="pm-close" id="settings-close">×</button>
+    </div>
+    <div class="ws-modal-body">
+      <div class="ws-field-row">
+        <label class="ws-label">OPACITY</label>
+        <div class="settings-slider-row">
+          <input type="range" id="slider-transparency" min="0" max="99" value="0">
+          <span class="settings-slider-val" id="val-transparency">0%</span>
+        </div>
+      </div>
+      <div class="ws-field-row">
+        <label class="ws-label">BLUR</label>
+        <div class="settings-slider-row">
+          <input type="range" id="slider-blur" min="0" max="10" value="4">
+          <span class="settings-slider-val" id="val-blur">4</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../node_modules/xterm/lib/xterm.js"></script>
+  <script src="../node_modules/xterm-addon-fit/lib/xterm-addon-fit.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
